@@ -7,6 +7,15 @@ public record PaymentDashboardResponseDto(
         BigDecimal totalRecaudado,
         BigDecimal totalSaldosPendientes,
         long cantidadOrdenesConDeuda,
-        List<OrderBalanceSummaryDto> ordenes
+        List<OrderBalanceSummaryDto> ordenes,
+        String mensajeInformativo
 ) {
+    public PaymentDashboardResponseDto(
+            BigDecimal totalRecaudado,
+            BigDecimal totalSaldosPendientes,
+            long cantidadOrdenesConDeuda,
+            List<OrderBalanceSummaryDto> ordenes
+    ) {
+        this(totalRecaudado, totalSaldosPendientes, cantidadOrdenesConDeuda, ordenes, null);
+    }
 }

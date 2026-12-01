@@ -260,9 +260,7 @@ public class OrderServiceImp  implements  OrderService{
         if (!ESTADOS_ENTREGABLES.contains(estadoActual)) {
             throw new IllegalStateException("La orden debe estar lista para entrega o cerrada para retiro antes de entregar el equipo.");
         }
-        if (estadoActual == OrderStatusE.LISTO_PARA_ENTREGA) {
-            validarSaldoCeroParaEntrega(ordenId);
-        }
+        validarSaldoCeroParaEntrega(ordenId, estadoActual);
 
         OrderStatus estadoAnterior = orden.getEstadoOrden();
         OrderStatus estadoEntregado = settingOrder.obtenerEstado(OrderStatusE.ENTREGADO);
@@ -298,7 +296,7 @@ public class OrderServiceImp  implements  OrderService{
 
         List<EquipmentHistoryItemDto> items = orderRepository
                 .findByEquipo_EquipoIdAndEstadoOrden_TipoEstadoInOrderByFechaEntregaDescFechaCreacionDesc(
-                        equipoId, List.of(OrderStatusE.ENTREGADO, OrderStatusE.SIN_REPARACION))
+                        equipoId, List.of(OrderStatusE.ENTREGADO))
                 .stream()
                 .map(orden -> mapearItemHistorial(orden, diasGarantia))
                 .toList();
@@ -364,9 +362,16 @@ public class OrderServiceImp  implements  OrderService{
         return fecha;
     }
 
-    private void validarSaldoCeroParaEntrega(Long ordenId) {
+    private void validarSaldoCeroParaEntrega(Long ordenId, OrderStatusE estadoActual) {
         Budget presupuesto = budgetRepository.findByOrdenTrabajo_OrdenId(ordenId)
-                .orElseThrow(() -> new IllegalStateException("No existe presupuesto asociado a esta orden."));
+                .orElse(null);
+        if (presupuesto == null) {
+            if (estadoActual == OrderStatusE.LISTO_PARA_ENTREGA) {
+                throw new IllegalStateException("No existe presupuesto asociado a esta orden.");
+            }
+            return;
+        }
+
         BigDecimal abonado = paymentRepository.sumarTotalAbonadoActivo(ordenId);
         if (presupuesto.getTotalPagar().subtract(abonado).compareTo(BigDecimal.ZERO) > 0) {
             throw new IllegalStateException(

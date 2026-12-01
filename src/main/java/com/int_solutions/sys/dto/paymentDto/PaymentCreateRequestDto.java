@@ -24,7 +24,7 @@ public class PaymentCreateRequestDto {
     @NotNull(message = "El método de pago es obligatorio")
     private PaymentMethodE metodoPago;
 
-    @Size(min = 5, max = 30, message = "La referencia bancaria debe tener entre 5 y 30 caracteres")
+    @Size(max = 30, message = "La referencia bancaria no puede superar 30 caracteres")
     private String referenciaBancaria;
 
     private String comprobanteUrl;
