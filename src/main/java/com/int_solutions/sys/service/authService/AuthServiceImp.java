@@ -39,6 +39,16 @@ public class AuthServiceImp implements AuthService {
         User user = userRepository.findByNombreUsuario(request.getNombreUsuario())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas"));
 
+        String nombres = null;
+        String apellidos = null;
+        if (user.getEmpleado() != null) {
+            nombres = user.getEmpleado().getNombres();
+            apellidos = user.getEmpleado().getApellidos();
+        } else if (user.getCliente() != null) {
+            nombres = user.getCliente().getNombres();
+            apellidos = user.getCliente().getApellidos();
+        }
+
         if (Boolean.TRUE.equals(user.getBloqueado())) {
             if (user.getFechaBloqueo() != null) {
                 long minutosTranscurridos = Duration.between(user.getFechaBloqueo(), LocalDateTime.now()).toMinutes();
@@ -76,6 +86,8 @@ public class AuthServiceImp implements AuthService {
                 return AuthResponseDto.builder()
                         .token(null)
                         .nombreUsuario(user.getNombreUsuario())
+                        .nombres(nombres)
+                        .apellidos(apellidos)
                         .rol(rolPrincipal.name())
                         .tiempoExpiracionMinutos(0)
                         .requiereCambioClave(true)
@@ -88,6 +100,7 @@ public class AuthServiceImp implements AuthService {
             user.setUltimoAcceso(LocalDateTime.now());
             userRepository.save(user);
 
+
             UserDetails userDetails = userDetailsService.loadUserByUsername(request.getNombreUsuario());
 
             String token = jwtUtil.generarToken(userDetails, rolPrincipal);
@@ -96,6 +109,8 @@ public class AuthServiceImp implements AuthService {
             return AuthResponseDto.builder()
                     .token(token)
                     .nombreUsuario(userDetails.getUsername())
+                    .nombres(nombres)
+                    .apellidos(apellidos)
                     .rol(rolPrincipal.name())
                     .tiempoExpiracionMinutos(duracionMinutos)
                     .requiereCambioClave(false)
