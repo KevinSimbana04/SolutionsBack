@@ -47,9 +47,17 @@ public final class PaymentSpecification {
                 Predicate porCodigoOt = cb.like(cb.lower(root.get("ordenTrabajo").get("codigo")), patron);
                 Predicate porRecibo = cb.like(cb.lower(root.get("numeroRecibo")), patron);
                 Predicate porCedula = cb.like(cb.lower(root.get("ordenTrabajo").get("cliente").get("identificacion")), patron);
-                Predicate porNombre = cb.like(cb.lower(root.get("ordenTrabajo").get("cliente").get("nombres")), patron);
-                Predicate porApellido = cb.like(cb.lower(root.get("ordenTrabajo").get("cliente").get("apellidos")), patron);
-                predicates.add(cb.or(porCodigoOt, porRecibo, porCedula, porNombre, porApellido));
+                Predicate porNombreCompleto = cb.like(
+                        cb.lower(cb.concat(
+                                cb.concat(
+                                        root.get("ordenTrabajo").get("cliente").<String>get("nombres"),
+                                        " "
+                                ),
+                                root.get("ordenTrabajo").get("cliente").<String>get("apellidos")
+                        )),
+                        patron
+                );
+                predicates.add(cb.or(porCodigoOt, porRecibo, porCedula, porNombreCompleto));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));

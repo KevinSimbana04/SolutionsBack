@@ -130,39 +130,33 @@ public class PaymentServiceImp implements PaymentService {
             throw new IllegalArgumentException("El rango de fechas es inválido.");
         }
 
-        boolean hayFiltroTransaccion = filtro.fechaInicio() != null
-                || filtro.fechaFin() != null
-                || filtro.metodoPago() != null;
-
         List<Budget> presupuestosAprobados = budgetRepository.findByEstadoPresupuesto("APROBADO");
+        List<Payment> pagosFiltrados = paymentRepository.findAll(
+                PaymentSpecification.conFiltros(filtro),
+                Sort.by(Sort.Order.desc("fechaPago"))
+        );
+        Map<Long, List<Payment>> pagosPorOrden = new HashMap<>();
+        for (Payment pago : pagosFiltrados) {
+            pagosPorOrden.computeIfAbsent(pago.getOrdenTrabajo().getOrdenId(), ignored -> new ArrayList<>())
+                    .add(pago);
+        }
+
         Map<Long, OrderBalanceSummaryDto> resumenPorOrden = new LinkedHashMap<>();
 
-        if (hayFiltroTransaccion) {
-            List<Payment> pagosFiltrados = paymentRepository.findAll(
-                    PaymentSpecification.conFiltros(filtro),
-                    Sort.by(Sort.Order.desc("fechaPago"))
+        for (Budget presupuesto : presupuestosAprobados) {
+            Order orden = presupuesto.getOrdenTrabajo();
+            if (filtro.estadoOrden() != null
+                    && orden.getEstadoOrden().getTipoEstado() != filtro.estadoOrden()) {
+                continue;
+            }
+            if (!coincideBusqueda(orden, filtro.busqueda())) continue;
+            resumenPorOrden.put(
+                    orden.getOrdenId(),
+                    construirResumenOrden(
+                            orden.getOrdenId(),
+                            pagosPorOrden.getOrDefault(orden.getOrdenId(), List.of())
+                    )
             );
-            Set<Long> ordenesIds = new LinkedHashSet<>();
-            pagosFiltrados.forEach(p -> ordenesIds.add(p.getOrdenTrabajo().getOrdenId()));
-
-            for (Long ordenId : ordenesIds) {
-                resumenPorOrden.put(ordenId, construirResumenOrden(ordenId));
-            }
-        } else {
-            for (Budget b : presupuestosAprobados) {
-                Order o = b.getOrdenTrabajo();
-                if (filtro.estadoOrden() != null && o.getEstadoOrden().getTipoEstado() != filtro.estadoOrden()) {
-                    continue;
-                }
-                if (filtro.busqueda() != null && !filtro.busqueda().isBlank()) {
-                    String term = filtro.busqueda().trim().toLowerCase();
-                    boolean coincide = o.getCodigo().toLowerCase().contains(term)
-                            || o.getCliente().getIdentificacion().toLowerCase().contains(term)
-                            || (o.getCliente().getNombres() + " " + o.getCliente().getApellidos()).toLowerCase().contains(term);
-                    if (!coincide) continue;
-                }
-                resumenPorOrden.put(o.getOrdenId(), construirResumenOrden(o.getOrdenId()));
-            }
         }
 
         List<OrderBalanceSummaryDto> listaFinal = resumenPorOrden.values().stream()
@@ -170,8 +164,11 @@ public class PaymentServiceImp implements PaymentService {
                         || r.estadoPago().equalsIgnoreCase(filtro.estadoFinanciero()))
                 .toList();
 
-        BigDecimal totalRecaudado = listaFinal.stream()
-                .map(OrderBalanceSummaryDto::totalAbonado)
+        Set<Long> ordenesIncluidas = new HashSet<>();
+        listaFinal.forEach(resumen -> ordenesIncluidas.add(resumen.ordenId()));
+        BigDecimal totalRecaudado = pagosFiltrados.stream()
+                .filter(pago -> ordenesIncluidas.contains(pago.getOrdenTrabajo().getOrdenId()))
+                .map(Payment::getMonto)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalSaldos = listaFinal.stream()
@@ -182,7 +179,14 @@ public class PaymentServiceImp implements PaymentService {
                 .filter(r -> r.saldoPendiente().compareTo(BigDecimal.ZERO) > 0)
                 .count();
 
-        return new PaymentDashboardResponseDto(totalRecaudado, totalSaldos, ordenesConDeuda, listaFinal);
+        String mensajeInformativo = totalRecaudado.compareTo(BigDecimal.ZERO) == 0
+                && totalSaldos.compareTo(BigDecimal.ZERO) == 0
+                ? "No se registran movimientos de cobro ni saldos pendientes en el periodo seleccionado."
+                : null;
+
+        return new PaymentDashboardResponseDto(
+                totalRecaudado, totalSaldos, ordenesConDeuda, listaFinal, mensajeInformativo
+        );
     }
 
     @Override
@@ -261,6 +265,24 @@ public class PaymentServiceImp implements PaymentService {
                 .orElseThrow(() -> new IllegalStateException("Presupuesto no encontrado para la orden."));
 
         List<Payment> pagos = paymentRepository.findByOrdenTrabajo_OrdenIdOrderByFechaPagoDesc(ordenId);
+        return construirResumenOrden(orden, presupuesto, pagos, pagos);
+    }
+
+    private OrderBalanceSummaryDto construirResumenOrden(Long ordenId, List<Payment> pagosDetalle) {
+        Order orden = orderAuditHelper.buscarOrden(ordenId);
+        Budget presupuesto = budgetRepository.findByOrdenTrabajo_OrdenId(ordenId)
+                .orElseThrow(() -> new IllegalStateException("Presupuesto no encontrado para la orden."));
+        List<Payment> pagos = paymentRepository.findByOrdenTrabajo_OrdenIdOrderByFechaPagoDesc(ordenId);
+        return construirResumenOrden(orden, presupuesto, pagos, pagosDetalle);
+    }
+
+    private OrderBalanceSummaryDto construirResumenOrden(
+            Order orden,
+            Budget presupuesto,
+            List<Payment> pagos,
+            List<Payment> pagosDetalle
+    ) {
+        Long ordenId = orden.getOrdenId();
         BigDecimal totalAbonado = pagos.stream()
                 .filter(p -> p.getEstadoPago() == PaymentStatusE.ACTIVO)
                 .map(Payment::getMonto)
@@ -268,10 +290,10 @@ public class PaymentServiceImp implements PaymentService {
 
         BigDecimal saldo = presupuesto.getTotalPagar().subtract(totalAbonado);
         String estadoFinanciero = resolverEstadoFinanciero(totalAbonado, saldo);
-        LocalDateTime ultimoPago = pagos.isEmpty() ? null : pagos.get(0).getFechaPago();
+        LocalDateTime ultimoPago = pagosDetalle.isEmpty() ? null : pagosDetalle.get(0).getFechaPago();
 
         return paymentMapper.toOrderBalanceSummaryDto(
-                orden, presupuesto, totalAbonado, saldo, estadoFinanciero, ultimoPago, pagos
+                orden, presupuesto, totalAbonado, saldo, estadoFinanciero, ultimoPago, pagosDetalle
         );
     }
 
@@ -293,6 +315,16 @@ public class PaymentServiceImp implements PaymentService {
         if (saldo.compareTo(BigDecimal.ZERO) <= 0) return "PAGADO";
         if (abonado.compareTo(BigDecimal.ZERO) > 0) return "PAGO_PARCIAL";
         return "PENDIENTE";
+    }
+
+    private boolean coincideBusqueda(Order orden, String busqueda) {
+        if (busqueda == null || busqueda.isBlank()) return true;
+
+        String term = busqueda.trim().toLowerCase();
+        return orden.getCodigo().toLowerCase().contains(term)
+                || orden.getCliente().getIdentificacion().toLowerCase().contains(term)
+                || (orden.getCliente().getNombres() + " " + orden.getCliente().getApellidos())
+                .toLowerCase().contains(term);
     }
 
     private String generarNumeroRecibo() {
