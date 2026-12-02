@@ -20,12 +20,12 @@ public abstract class PersonRequestDto {
     private String identificacion;
 
     @NotBlank(message = "Los nombres son obligatorios")
-    @Size(min = 3, max = 15, message = "Los nombres deben tener entre 3 y 15 caracteres")
+    @Size(min = 3, max = 25, message = "Los nombres deben tener entre 3 y 25 caracteres")
     @Pattern(regexp = "^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$", message = "Los nombres no permiten números ni caracteres especiales")
     private String nombres;
 
     @NotBlank(message = "Los apellidos son obligatorios")
-    @Size(min = 3, max = 15, message = "Los apellidos deben tener entre 3 y 15 caracteres")
+    @Size(min = 3, max = 25, message = "Los apellidos deben tener entre 3 y 25 caracteres")
     @Pattern(regexp = "^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$", message = "Los apellidos no permiten números ni caracteres especiales")
     private String apellidos;
 
