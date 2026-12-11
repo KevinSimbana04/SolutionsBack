@@ -69,6 +69,8 @@ public class RolePermissionSeeder implements CommandLineRunner {
                 enums.add(PermissionE.PAGO_DESCARGAR_COMPROBANTE);
                 enums.add(PermissionE.ORDEN_ENTREGAR);
                 enums.add(PermissionE.RESENA_LEER);
+                enums.add(PermissionE.CHATBOT_SUPERVISAR);
+                enums.add(PermissionE.ESTADISTICAS_CONSULTAR);
                 break;
             case ADMINISTRATIVO:
                 enums.add(PermissionE.CLIENTE_CREAR);
@@ -87,7 +89,7 @@ public class RolePermissionSeeder implements CommandLineRunner {
                 enums.add(PermissionE.PAGO_DESCARGAR_COMPROBANTE);
                 enums.add(PermissionE.ORDEN_ENTREGAR);
                 enums.add(PermissionE.RESENA_LEER);
-
+                enums.add(PermissionE.CHATBOT_ATENDER);
                 break;
             case TECNICO:
                 enums.add(PermissionE.ORDEN_CONFIRMAR_RECEPCION);
@@ -102,7 +104,7 @@ public class RolePermissionSeeder implements CommandLineRunner {
                 enums.add(PermissionE.EQUIPO_HISTORIAL_PROPIOS);
                 enums.add(PermissionE.RESENA_CREAR);
                 enums.add(PermissionE.RESENA_LEER);
-
+                enums.add(PermissionE.CHATBOT_USAR);
                 break;
         }
 
