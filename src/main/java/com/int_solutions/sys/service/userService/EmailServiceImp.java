@@ -151,4 +151,57 @@ public class EmailServiceImp implements EmailService {
                 log.error("Error al enviar el correo de activación a {}: {}", destinatario, e.getMessage());
             }
     }
+
+    @Override
+    @Async
+    public void enviarRecuperacionContrasena(String destinatario, String nombreUsuario, String token) {
+        try {
+            String enlace = frontendUrl + "/restablecer-contrasena?token=" + token;
+            String html = """
+                    <div style="font-family: Arial, sans-serif; padding: 20px;">
+                        <h2 style="color: #116EBF;">INT-SOLUTIONS — Recuperación de Contraseña</h2>
+                        <p>Hola <strong>%s</strong>, recibimos una solicitud para restablecer tu contraseña.</p>
+                        <p>Haz clic en el siguiente botón (válido por <strong>15 minutos</strong> y de un solo uso):</p>
+                        <p><a href="%s" style="background:#116EBF;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">Restablecer contraseña</a></p>
+                        <p style="font-size:12px;color:#666;">Si no solicitaste este cambio, ignora este mensaje.</p>
+                    </div>
+                    """.formatted(nombreUsuario, enlace);
+            enviarCorreoBrevo(destinatario, nombreUsuario, "Recuperación de contraseña - INT-SOLUTIONS", html);
+        } catch (Exception e) {
+            log.error("Error enviando correo de recuperación a {}: {}", destinatario, e.getMessage());
+        }
+    }
+
+    @Override
+    @Async
+    public void enviarNotificacionCambioClave(String destinatario, String nombreUsuario) {
+        try {
+            String html = """
+                    <div style="font-family: Arial, sans-serif; padding: 20px;">
+                        <h2 style="color: #116EBF;">INT-SOLUTIONS — Actualización de Seguridad</h2>
+                        <p>Hola <strong>%s</strong>, tu contraseña ha sido actualizada exitosamente el %s.</p>
+                    </div>
+                    """.formatted(nombreUsuario, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+            enviarCorreoBrevo(destinatario, nombreUsuario, "Contraseña actualizada - INT-SOLUTIONS", html);
+        } catch (Exception e) {
+            log.error("Error enviando notificación de cambio de clave a {}: {}", destinatario, e.getMessage());
+        }
+    }
+
+    private void enviarCorreoBrevo(String destinatario, String nombre, String asunto, String html) {
+        Map<String, Object> body = Map.of(
+                "sender", Map.of("name", "INT-SOLUTIONS Soporte Técnico", "email", remitenteB),
+                "to", List.of(Map.of("email", destinatario, "name", nombre)),
+                "subject", asunto,
+                "htmlContent", html
+        );
+        restClient.post()
+                .uri("https://api.brevo.com/v3/smtp/email")
+                .header("api-key", brevoApiKey)
+                .header("accept", "application/json")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
 }

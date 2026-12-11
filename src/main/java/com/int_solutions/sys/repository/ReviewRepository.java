@@ -12,5 +12,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Optional<Review> findByOrdenTrabajo_OrdenId(Long ordenId);
 
+    List<Review> findByFechaCreacionBetween(java.time.LocalDateTime inicio, java.time.LocalDateTime fin);
+
     List<Review> findByTecnico_EmpleadoIdOrderByFechaCreacionDesc(Long tecnicoId);
 }

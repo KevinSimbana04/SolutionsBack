@@ -36,4 +36,11 @@ public interface PaymentRepository extends JpaRepository<Payment, Long>, JpaSpec
             "usuarioRegistro"
     })
     List<Payment> findAll(Specification<Payment> spec, Sort sort);
+
+    @Query("SELECT p FROM Payment p WHERE p.estadoPago = :estado AND p.fechaPago >= :inicio AND p.fechaPago <= :fin ORDER BY p.fechaPago ASC")
+    List<Payment> findByEstadoAndFechaRange(
+            @Param("estado") PaymentStatusE estado,
+            @Param("inicio") java.time.LocalDateTime inicio,
+            @Param("fin") java.time.LocalDateTime fin
+    );
 }

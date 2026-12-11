@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .cors(org.springframework.security.config.Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/auth/**", "/v3/api-docs/**", "/swagger-ui/**","/error").permitAll()
+                        .requestMatchers("/auth/**","/chatbot/public/**", "/v3/api-docs/**", "/swagger-ui/**","/error").permitAll()
                         // Todo lo demás requiere autenticación JWT
                         .anyRequest().authenticated()
                 )

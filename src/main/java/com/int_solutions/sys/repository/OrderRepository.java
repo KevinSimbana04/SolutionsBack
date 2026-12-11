@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
     long countByCodigoStartingWith(String prefijo);
@@ -35,4 +36,10 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
             Long equipoId,
             Collection<OrderStatusE> estadosFinalizados
     );
+
+    @EntityGraph(attributePaths = {"estadoOrden", "equipo", "cliente"})
+    Optional<Order> findByCodigoIgnoreCaseAndCliente_Identificacion(String codigo, String identificacion);
+
+    @EntityGraph(attributePaths = {"estadoOrden", "tecnico", "equipo", "equipo.tipoEquipo"})
+    List<Order> findByFechaCreacionBetween(java.time.LocalDate inicio, java.time.LocalDate fin);
 }

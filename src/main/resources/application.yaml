@@ -86,6 +86,10 @@ app:
     password: ${ADMIN_PASSWORD}
   frontend:
     url: ${FRONTEND_URL}
+  gemini:
+    api-key: ${GEMINI_API_KEY}
+    model: ${GEMINI_MODEL}
+    url: ${GEMINI_URL:}
 
 # ==========================================
 # CONFIGURACIÓN DE LOGS
