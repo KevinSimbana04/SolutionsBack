@@ -23,13 +23,13 @@ public class GeminiClientService {
 
     private final RestClient restClient;
 
-    @Value("${app.gemini.api-key:}")
+    @Value("${app.gemini.api-key}")
     private String apiKey;
 
-    @Value("${app.gemini.model:gemini-2.5-flash}")
+    @Value("${app.gemini.model}")
     private String model;
 
-    @Value("${app.gemini.url:https://generativelanguage.googleapis.com/v1beta/models}")
+    @Value("${app.gemini.url}")
     private String baseUrl;
 
     private final List<ChatbotTool> tools;
