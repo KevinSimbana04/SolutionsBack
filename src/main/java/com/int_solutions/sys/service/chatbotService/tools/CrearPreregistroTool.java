@@ -104,10 +104,7 @@ public class CrearPreregistroTool implements ChatbotTool {
         return Map.of(
                 "ok", true,
                 "codigoTicket", guardado.getCodigoTicket(),
-                "equipo", guardado.getMarca() + " " + guardado.getModelo(),
-                "mensaje", "¡Pre-registro completado! Tu código de ticket es " + guardado.getCodigoTicket()
-                        + ". Preséntalo en nuestro local para agilizar el ingreso de tu "
-                        + guardado.getMarca() + " " + guardado.getModelo() + "."
+                "equipo", guardado.getMarca() + " " + guardado.getModelo()
         );
     }
 }
