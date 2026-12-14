@@ -31,10 +31,12 @@ public class ChatbotMenuHelper {
             case PRE_REGISTRO -> cliente != null
                     ? "Has elegido: " + opcion.getTitulo() + ".\nComo ya verificamos tus datos ("
                     + cliente.getNombres() + ", cédula " + cliente.getIdentificacion()
-                    + "), indícame únicamente: tipo de equipo, marca, modelo, falla reportada y accesorios (opcional)."
+                    + "), indícame únicamente: tipo de equipo, marca, modelo y la falla que presenta. "
+                    + "Con eso te indicaré qué accesorios conviene traer y generaré tu ticket."
                     : "Has elegido: " + opcion.getTitulo()
                     + ".\nPor favor indícanos tu nombre completo, cédula/RUC, teléfono de 10 dígitos, correo, "
-                    + "tipo de equipo, marca, modelo, falla reportada y accesorios (opcional).";
+                    + "tipo de equipo, marca, modelo y la falla que presenta. "
+                    + "Con eso te indicaré qué accesorios conviene traer y generaré tu ticket.";
             case ESTADO_ORDEN -> cliente != null
                     ? "Has elegido: " + opcion.getTitulo()
                     + ".\nIndícame el código de tu orden (ejemplo: OT-2026-0001) para revisarla con tu cédula "

@@ -48,7 +48,10 @@ public class CrearPreregistroTool implements ChatbotTool {
                                 "marca", Map.of("type", "STRING", "description", "Marca del equipo"),
                                 "modelo", Map.of("type", "STRING", "description", "Modelo del equipo"),
                                 "fallaReportada", Map.of("type", "STRING", "description", "Descripción de la falla (mínimo 10 caracteres)"),
-                                "accesorios", Map.of("type", "STRING", "description", "Accesorios incluidos, opcional (ej. cargador)")
+                                "accesorios", Map.of(
+                                        "type", "STRING",
+                                        "description", "Accesorios recomendados según la falla que el cliente confirmó llevar al taller (ej. cargador original, cable de poder). Si indicó que no llevará ninguno, enviar 'Ninguno'."
+                                )
                         ),
                         "required", List.of(
                                 "nombreCliente", "identificacionCliente", "telefonoCliente",
@@ -101,7 +104,10 @@ public class CrearPreregistroTool implements ChatbotTool {
         return Map.of(
                 "ok", true,
                 "codigoTicket", guardado.getCodigoTicket(),
-                "equipo", guardado.getMarca() + " " + guardado.getModelo()
+                "equipo", guardado.getMarca() + " " + guardado.getModelo(),
+                "mensaje", "¡Pre-registro completado! Tu código de ticket es " + guardado.getCodigoTicket()
+                        + ". Preséntalo en nuestro local para agilizar el ingreso de tu "
+                        + guardado.getMarca() + " " + guardado.getModelo() + "."
         );
     }
 }

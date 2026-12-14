@@ -49,27 +49,43 @@ public class ConsultarOrdenTool implements ChatbotTool{
         String codigoOrden = obtenerTexto(args, "codigoOrden");
         String identificacion = obtenerTexto(args, "identificacion");
 
+        if (codigoOrden.isBlank() || identificacion.isBlank()) {
+            return Map.of(
+                    "ok", false,
+                    "error", "Debes proporcionar el código de orden (ej. OT-2026-0001) y tu cédula/RUC."
+            );
+        }
+
         Order orden = orderRepository.findByCodigoIgnoreCaseAndCliente_Identificacion(codigoOrden, identificacion)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "No se encontró una orden de trabajo con ese código y documento de identidad."
-                ));
+                .orElse(null);
+
+        if (orden == null) {
+            return Map.of(
+                    "ok", false,
+                    "error", "No se encontró una orden con código " + codigoOrden + " asociada a la identificación " + identificacion + "."
+            );
+        }
 
         BigDecimal saldo = budgetRepository.findByOrdenTrabajo_OrdenId(orden.getOrdenId())
                 .filter(b -> "APROBADO".equals(b.getEstadoPresupuesto()))
-                .map(b -> b.getTotalPagar().subtract(paymentRepository.sumarTotalAbonadoActivo(orden.getOrdenId())))
+                .map(b -> {
+                    BigDecimal abonado = paymentRepository.sumarTotalAbonadoActivo(orden.getOrdenId());
+                    return b.getTotalPagar().subtract(abonado != null ? abonado : BigDecimal.ZERO);
+                })
                 .orElse(BigDecimal.ZERO)
                 .max(BigDecimal.ZERO);
 
         var res = chatbotMapper.toOrderLookupDto(orden, saldo);
-        return Map.of(
-                "ok", true,
-                "codigoOrden", res.codigoOrden(),
-                "equipo", res.equipoResumen(),
-                "estado", res.estadoOrden(),
-                "fechaEstimadaEntrega", String.valueOf(res.fechaEstimadaEntrega()),
-                "saldoPendiente", res.saldoPendiente()
-        );
-    }
 
+        Map<String, Object> respuesta = new java.util.LinkedHashMap<>();
+        respuesta.put("ok", true);
+        respuesta.put("codigoOrden", res.codigoOrden());
+        respuesta.put("equipo", res.equipoResumen() != null ? res.equipoResumen() : "Equipo registrado");
+        respuesta.put("estado", res.estadoOrden() != null ? res.estadoOrden() : "SIN_ESTADO");
+        respuesta.put("fechaEstimadaEntrega",
+                res.fechaEstimadaEntrega() != null ? res.fechaEstimadaEntrega().toString() : "Por confirmar");
+        respuesta.put("saldoPendiente", res.saldoPendiente().toPlainString());
+        return respuesta;
+    }
 
 }

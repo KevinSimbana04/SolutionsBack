@@ -59,7 +59,7 @@ public class GeminiClientService {
                 "tools", construirHerramientas(),
                 "generationConfig", Map.of(
                         "temperature", 0.3,
-                        "maxOutputTokens", 300,
+                        "maxOutputTokens", 1024,
                         "thinkingConfig", Map.of("thinkingBudget", 0)
                 )
         );
