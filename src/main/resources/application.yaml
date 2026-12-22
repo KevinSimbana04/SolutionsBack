@@ -21,6 +21,10 @@ spring:
       idle-timeout: 300000
       connection-timeout: 20000
 
+  mongodb:
+    uri: ${MONGODB_URI}
+    database: ${MONGODB_DATABASE}
+
   # ==========================================
   # CONFIGURACIÓN DE SPRING DATA JPA / HIBERNATE
   # ==========================================
